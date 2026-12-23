@@ -227,14 +227,16 @@ bifactorIndices <- function(Lambda, Theta = NULL, UniLambda = NULL, standardized
   # Let's do thresholds for mirt as well
   if (is.null(Thresh) & ("SingleGroupClass" %in% class(Lambda))) {
     item_coef <- mirt::coef(Lambda, simplify = TRUE)$items
-    Thresh <- item_coef[,grepl("d", colnames(item_coef))]
-    Thresh <- Thresh * (-1/1.7) ## Conversion to probit
-    Thresh <- lapply(rownames(Thresh), function (item) {
-      item_thresh <- Thresh[rownames(Thresh) == item,]
-      item_thresh <- item_thresh[!is.na(item_thresh)] ## Need to drop the NAs for the cat_omega function.
-                                                      ## Making thresh a matrix/dataframe might have been easier
-      item_thresh
-    })
+    d_cols <- grepl("^d", colnames(item_coef))
+    if (any(d_cols)) {
+      Thresh <- item_coef[, d_cols, drop = FALSE]
+      Thresh <- Thresh * (-1/1.7) ## Conversion to probit
+      Thresh <- lapply(seq_len(nrow(Thresh)), function (item) {
+        item_thresh <- Thresh[item, ]
+        item_thresh[!is.na(item_thresh)] ## Need to drop the NAs for the cat_omega function.
+                                         ## Making thresh a matrix/dataframe might have been easier
+      })
+    }
   }
 
   Lambda <- getLambda(Lambda, standardized = standardized)
