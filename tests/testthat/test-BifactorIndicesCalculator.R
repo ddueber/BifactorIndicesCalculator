@@ -546,6 +546,35 @@ test_that("bifactorIndices Works", {
 
 })
 
+test_that("bifactorIndices works with dichotomous mirt models", {
+  set.seed(42)
+  dat <- mirt::simdata(
+    a = cbind(
+      rep(1.2, 6),
+      c(rep(0.8, 3), rep(0, 3)),
+      c(rep(0, 3), rep(0.8, 3))
+    ),
+    d = rep(0, 6),
+    N = 200,
+    itemtype = "2PL"
+  )
+  colnames(dat) <- paste0("i", 1:6)
+  mod <- mirt::bfactor(
+    dat,
+    c(1, 1, 1, 2, 2, 2),
+    verbose = FALSE
+  )
+
+  res <- expect_message(
+    bifactorIndices(mod),
+    "Omega indices are computed by mathematically converting IRT parameters"
+  )
+  expect_named(res, c("ModelLevelIndices", "FactorLevelIndices", "ItemLevelIndices"))
+  expect_true(all(is.finite(res$ModelLevelIndices)))
+  expect_true(all(res$FactorLevelIndices$Omega >= 0 & res$FactorLevelIndices$Omega <= 1))
+  expect_true(all(res$FactorLevelIndices$OmegaH >= 0 & res$FactorLevelIndices$OmegaH <= 1))
+})
+
 test_that("bifactorIndices_expl Works", {
 #  library(psych)
 #  SRS_BEFA <- fa(SRS_data, nfactors = 5, rotate = "bifactor")
